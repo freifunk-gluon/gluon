@@ -187,6 +187,13 @@ Feature definitions use Lua syntax. Two basic functions are defined:
     add *gluon-$flag* by default.
   * *pkgs* is handled as for *feature()*.
 
+* *deprecated(old, new)*: Declares that a feature flag has been renamed.
+
+  * A site that still sets *old* (or *-old*) is treated as if it had set
+    *new* (or *-new*), and a warning is printed. The same applies to the
+    default package *gluon-$old* in the site's package list. This lets a
+    rename land without breaking every existing site config at once.
+
 Example::
 
     feature('web-wizard', {
