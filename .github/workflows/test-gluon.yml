@@ -66,8 +66,12 @@ jobs:
         run: sudo chmod 666 /dev/kvm
 
       - name: Run mesh tests
+        # Azure drops ICMP to the internet; QEMU's user networking answers
+        # pings to its own gateway address, so probe that instead.
+        env:
+          GLUON_TEST_V4_TARGET: 10.0.2.2
         run: >-
-          sudo "$(command -v python)"
+          sudo --preserve-env=GLUON_TEST_V4_TARGET "$(command -v python)"
           -m gluon_qemu_testlab.runner -j 2
           --search package --search packages --run-dir tests/run
           --image output/images/factory/gluon-ci-*-x86-64.img.gz
