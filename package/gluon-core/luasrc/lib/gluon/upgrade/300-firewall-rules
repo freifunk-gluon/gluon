@@ -2,27 +2,100 @@
 
 local uci = require('simple-uci').cursor()
 
-local defaults = uci:get_first('firewall', 'defaults')
-uci:set('firewall', defaults, 'input', 'REJECT')
+-- 001-reset-uci empties the firewall config, so the defaults and the wan
+-- zone with its rules are created here, following OpenWrt's firewall4
+-- defaults without the unused lan zone (Allow-IGMP and Allow-MLD are
+-- added by 110-network)
+uci:section('firewall', 'defaults', 'defaults', {
+	syn_flood = true,
+	input = 'REJECT',
+	output = 'ACCEPT',
+	forward = 'REJECT',
+})
 
-local function configure_wan(zone)
-	if zone.name ~= 'wan' then
-		return
-	end
-
-	uci:set('firewall', zone['.name'], 'input', 'REJECT')
-	uci:set('firewall', zone['.name'], 'conntrack', true)
-
-	uci:set('firewall', zone['.name'], 'network', {
+uci:section('firewall', 'zone', 'wan', {
+	name = 'wan',
+	network = {
 		'wan',
 		'wan6',
 		'cellular',
 		'cellular_4',
-	})
+	},
+	input = 'REJECT',
+	output = 'ACCEPT',
+	forward = 'DROP',
+	masq = true,
+	mtu_fix = true,
+	conntrack = true,
+})
 
-	return true
-end
-uci:foreach('firewall', 'zone', configure_wan)
+uci:section('firewall', 'rule', 'wan_dhcp_renew', {
+	name = 'Allow-DHCP-Renew',
+	src = 'wan',
+	proto = 'udp',
+	dest_port = '68',
+	family = 'ipv4',
+	target = 'ACCEPT',
+})
+
+uci:section('firewall', 'rule', 'wan_ping', {
+	name = 'Allow-Ping',
+	src = 'wan',
+	proto = 'icmp',
+	icmp_type = 'echo-request',
+	family = 'ipv4',
+	target = 'ACCEPT',
+})
+
+uci:section('firewall', 'rule', 'wan_dhcpv6', {
+	name = 'Allow-DHCPv6',
+	src = 'wan',
+	proto = 'udp',
+	dest_port = '546',
+	family = 'ipv6',
+	target = 'ACCEPT',
+})
+
+uci:section('firewall', 'rule', 'wan_icmpv6_input', {
+	name = 'Allow-ICMPv6-Input',
+	src = 'wan',
+	proto = 'icmp',
+	icmp_type = {
+		'echo-request',
+		'echo-reply',
+		'destination-unreachable',
+		'packet-too-big',
+		'time-exceeded',
+		'bad-header',
+		'unknown-header-type',
+		'router-solicitation',
+		'neighbour-solicitation',
+		'router-advertisement',
+		'neighbour-advertisement',
+	},
+	limit = '1000/sec',
+	family = 'ipv6',
+	target = 'ACCEPT',
+})
+
+uci:section('firewall', 'rule', 'wan_icmpv6_forward', {
+	name = 'Allow-ICMPv6-Forward',
+	src = 'wan',
+	dest = '*',
+	proto = 'icmp',
+	icmp_type = {
+		'echo-request',
+		'echo-reply',
+		'destination-unreachable',
+		'packet-too-big',
+		'time-exceeded',
+		'bad-header',
+		'unknown-header-type',
+	},
+	limit = '1000/sec',
+	family = 'ipv6',
+	target = 'ACCEPT',
+})
 
 for _, zone in ipairs({'mesh', 'loc_client', 'wired_mesh'}) do
 	-- Other packages assign interfaces to these zones

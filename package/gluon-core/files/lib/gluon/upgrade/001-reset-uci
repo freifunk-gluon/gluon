@@ -3,6 +3,9 @@
 NETWORK_CFG='/etc/config/network'
 NETWORK_SAVED="${NETWORK_CFG}_gluon-old"
 
+FIREWALL_CFG='/etc/config/firewall'
+FIREWALL_SAVED="${FIREWALL_CFG}_gluon-old"
+
 SYSTEM_CFG='/etc/config/system'
 SYSTEM_SAVED="${SYSTEM_CFG}_gluon-old"
 
@@ -17,6 +20,9 @@ uci commit
 if [ -s "$NETWORK_CFG" ] && ! [ -s "$NETWORK_SAVED" ]; then
 	mv -f "$NETWORK_CFG" "$NETWORK_SAVED"
 fi
+if [ -s "$FIREWALL_CFG" ] && ! [ -s "$FIREWALL_SAVED" ]; then
+	mv -f "$FIREWALL_CFG" "$FIREWALL_SAVED"
+fi
 if [ -s "$SYSTEM_CFG" ] && ! [ -s "$SYSTEM_SAVED" ]; then
 	mv -f "$SYSTEM_CFG" "$SYSTEM_SAVED"
 fi
@@ -29,9 +35,12 @@ fi
 # names them, without waiting for the hotplug handler
 /lib/gluon/rename-netif
 
-# Generate a new network config
-rm -f /etc/board.json "$NETWORK_CFG" "$SYSTEM_CFG"
+# Generate new network and firewall configs
+rm -f /etc/board.json "$NETWORK_CFG" "$FIREWALL_CFG" "$SYSTEM_CFG"
 config_generate
+# 300-firewall-rules builds the firewall config from scratch (not every
+# target has a /rom copy of the packaged defaults)
+: > "$FIREWALL_CFG"
 [ -f /usr/share/hostap/wifi-detect.uc ] && ucode /usr/share/hostap/wifi-detect.uc
 
 # Create the gluon config from its defaults on first boot, or if it was
