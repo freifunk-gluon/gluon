@@ -26,7 +26,6 @@ uci:section('firewall', 'zone', 'wan', {
 	forward = 'DROP',
 	masq = true,
 	mtu_fix = true,
-	conntrack = true,
 })
 
 uci:section('firewall', 'rule', 'wan_dhcp_renew', {
