@@ -13,10 +13,10 @@ the new stable names by this order, so keep the order of 24.10. This revert
 can be dropped once upgrades from v2025.1.x are no longer supported.
 
 diff --git a/package/kernel/linux/modules/netdevices.mk b/package/kernel/linux/modules/netdevices.mk
-index 7312b0eac68ba63327d6391be4257e38d7287a99..4d3d848ecc4845756b98dd39e960f032bc45ad9f 100644
+index ba1f059e129b9103056682118cede73dc965588c..87a29572b35678b140ff25a3e5503378aa8f0bed 100644
 --- a/package/kernel/linux/modules/netdevices.mk
 +++ b/package/kernel/linux/modules/netdevices.mk
-@@ -1292,7 +1292,7 @@ define KernelPackage/e1000e
+@@ -1449,7 +1449,7 @@ define KernelPackage/e1000e
    DEPENDS:=@PCIE_SUPPORT +kmod-ptp
    KCONFIG:=CONFIG_E1000E
    FILES:=$(LINUX_DIR)/drivers/net/ethernet/intel/e1000e/e1000e.ko
