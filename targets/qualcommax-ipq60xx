@@ -1,0 +1,12 @@
+-- Netgear
+
+device('netgear-wax610', 'netgear_wax610', {
+	factory = '-squashfs-ui-factory',
+	factory_ext = '.tar',
+})
+
+device('netgear-wax610y', 'netgear_wax610y', {
+	factory = '-squashfs-ui-factory',
+	factory_ext = '.tar',
+	broken = true, -- untested
+})
