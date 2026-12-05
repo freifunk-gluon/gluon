@@ -179,6 +179,32 @@ wifi5 \: optional
 
   .. _weather radars: https://homepage.univie.ac.at/albert.rafetseder/RADARs/help.html
 
+  Some devices have a 5 GHz radio that does not support the configured ``channel``,
+  e.g. a radio that is limited to channels 100 and above. Such a radio does not
+  mesh and picks its channel automatically from a list of channels. The same
+  applies to all 5 GHz radios in outdoor mode. The list is chosen as follows:
+
+  - In outdoor mode, the channels of ``outdoor_chanlist`` are used if the radio
+    supports any of them that are allowed outdoors.
+  - Otherwise, if ``regdom`` is a country with the harmonised EU/CEPT rules
+    (e.g. ``DE``, but not ``GB``), the channels of the best of the following
+    groups that the radio supports are used:
+
+    1. 36-48 (no DFS, indoor only)
+    2. 52-64 (DFS, indoor only)
+    3. 100-116 and 132-140 (DFS)
+    4. 120-128 (DFS with a 10 minute CAC due to weather radars)
+    5. 149-173 (25 mW)
+
+    The indoor-only groups are skipped in outdoor mode. Other channels, e.g. 144,
+    are never used.
+  - For other countries, the radio may pick any supported channel in indoor mode.
+    In outdoor mode, it is disabled.
+
+  The channel width is reduced if the configured width does not fit into these
+  channels, e.g. when a 160 MHz channel would include weather radar channels.
+  If no channel is usable at all, the radio is disabled.
+
   ::
 
     wifi5 = {

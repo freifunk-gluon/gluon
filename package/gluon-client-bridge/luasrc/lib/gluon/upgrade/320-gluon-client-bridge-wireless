@@ -10,19 +10,23 @@ local function count_band(band)
 	client_only_radio[band] = client_only_radio[band] + 1
 end
 
-wireless.foreach_radio(uci, function(radio, _, config)
-	if not wireless.supports_channel(radio, config.channel()) then
+local function is_mesh_radio(radio)
+	return uci:get('wireless', 'mesh_' .. radio['.name']) ~= nil
+end
+
+wireless.foreach_radio(uci, function(radio)
+	if not uci:get_bool('wireless', radio['.name'], 'disabled') and not is_mesh_radio(radio) then
 		count_band("band_" .. radio.band)
 	end
 end)
 
-local function is_disabled(radio, config)
+local function is_disabled(radio)
 	-- now we assign radios to roles
 	local band = radio.band
 	local roles = wireless.radio_roles(uci, radio)
-	-- if there is a radio which does not support the mesh channel, we can configure it on a different channel
-	-- in this case, the other radio on the same band supporting the channel turns off its client radio and is mesh only
-	local disable_client = wireless.supports_channel(radio, config.channel()) and client_only_radio['band_' .. band] > 0
+	-- if there is an enabled radio which does not mesh, it serves the clients of the band
+	-- in this case, the radios of the same band which mesh turn off their client interfaces
+	local disable_client = is_mesh_radio(radio) and client_only_radio['band_' .. band] > 0
 
 	return not util.contains(roles, 'client') or disable_client
 end
@@ -102,7 +106,7 @@ end
 wireless.foreach_radio(uci, function(radio, index, config)
 	local radio_name = radio['.name']
 
-	if not is_disabled(radio, config)  then
+	if not is_disabled(radio)  then
 		-- 6ghz does not support unencrypted client ifaces
 		if radio.band == '6g' then
 			configure_owe(radio, index, radio_name, config.ap.ssid())

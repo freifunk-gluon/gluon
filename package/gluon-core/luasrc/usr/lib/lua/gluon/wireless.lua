@@ -1,6 +1,7 @@
 local sysconfig = require 'gluon.sysconfig'
 local site = require 'gluon.site'
 local util = require 'gluon.util'
+local wireless_channels = require 'gluon.wireless.channels'
 
 local unistd = require 'posix.unistd'
 
@@ -39,14 +40,17 @@ local function get_wlan_mac_from_driver(radio, vif)
 	return addresses[vif+1]
 end
 
-function M.supports_channel(radio, channel)
+function M.supported_channels(radio)
 	local phy = M.find_phy(radio)
+	local channels = {}
 	for _, chan in ipairs(iwinfo.nl80211.freqlist(phy)) do
-		if channel == chan.channel then
-			return true
-		end
+		table.insert(channels, chan.channel)
 	end
-	return false
+	return channels
+end
+
+function M.supports_channel(radio, channel)
+	return util.contains(M.supported_channels(radio), channel) ~= false
 end
 
 local radio_mac_offsets = {
@@ -154,6 +158,45 @@ end
 
 function M.is_outdoor(uci)
 	return uci:get_bool('gluon', 'wireless', 'outdoor')
+end
+
+-- Decides the channel of a radio. config is the site.wifiX section of the
+-- radio's band and width the configured channel width in MHz.
+--
+-- Returns a table with the fields channel, channels (a chanlist for
+-- channel 'auto' or nil) and width (the channel width to use), or nil if the
+-- radio has no usable channel.
+function M.select_channel(uci, radio, config, width)
+	local outdoor = radio.band == '5g' and M.is_outdoor(uci)
+
+	if not outdoor and M.supports_channel(radio, config.channel()) then
+		return { channel = config.channel(), width = width }
+	end
+
+	if radio.band ~= '5g' then
+		return { channel = 'auto', width = width }
+	end
+
+	local chanlist
+	if outdoor then
+		chanlist = config.outdoor_chanlist()
+	end
+
+	local selected, selected_width = wireless_channels.select(M.supported_channels(radio), {
+		regdom = site.regdom(),
+		width = width,
+		outdoor = outdoor,
+		chanlist = chanlist,
+	})
+	if selected then
+		return { channel = 'auto', channels = table.concat(selected, ' '), width = selected_width }
+	end
+
+	if chanlist or wireless_channels.is_etsi(site.regdom()) then
+		return nil
+	end
+
+	return { channel = 'auto', width = width }
 end
 
 return M
