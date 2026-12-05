@@ -73,6 +73,31 @@ function M.supports_channel(radio, channel)
 	return util.contains(M.supported_channels(radio), channel) ~= false
 end
 
+-- Returns true if the radio supports at least one channel of a space-separated
+-- list of channels and channel ranges as in outdoor_chanlist, e.g.
+-- '100-116 132-140'
+local function supports_chanlist(radio, chanlist)
+	local channels = M.supported_channels(radio)
+	for first, last in chanlist:gmatch('(%d+)%-?(%d*)') do
+		first = tonumber(first)
+		last = tonumber(last) or first
+		for _, channel in ipairs(channels) do
+			if channel >= first and channel <= last then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Returns true if a 5 GHz radio can be used in outdoor mode, i.e. if the site
+-- does not restrict the outdoor channels or the radio supports one of them
+function M.has_outdoor_channel(radio)
+	local chanlist = site.wifi5.outdoor_chanlist()
+	-- The site check accepts a blank list, which does not restrict the channels
+	return not chanlist or not chanlist:match('%S') or supports_chanlist(radio, chanlist)
+end
+
 local radio_mac_offsets = {
 	client = 0,
 	mesh = 1,
