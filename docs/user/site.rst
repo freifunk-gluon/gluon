@@ -169,8 +169,6 @@ wifi5 \: optional
   When set this offers the outdoor mode flag for 5 GHz radios in the config mode which
   reconfigures the AP to select its channel from outdoor chanlist, while respecting
   regulatory specifications, and disables mesh on that radio.
-  A 5 GHz radio that supports none of the channels in ``outdoor_chanlist`` is
-  disabled in outdoor mode.
   The ``outdoors`` option in turn allows to configure when outdoor mode will be enabled.
   When set to ``true`` all 5 GHz radios will use outdoor channels, while on ``false``
   the outdoor mode will be completely disabled. The default setting is ``'preset'``,
@@ -180,6 +178,11 @@ wifi5 \: optional
   when constructing ``outdoor_chanlist`` to try and minimize the impact of DFS events.
 
   .. _weather radars: https://homepage.univie.ac.at/albert.rafetseder/RADARs/help.html
+
+  A wide channel is only used if ``outdoor_chanlist`` contains all of the 20 MHz
+  channels it covers. For example, ``'100-112'`` allows channel 100 at 80 MHz, but
+  ``'100'`` only allows it at 20 MHz. See :ref:`wlan-channel-selection` for how a
+  channel is chosen from the list.
 
   ::
 
