@@ -197,6 +197,10 @@ function M.radio_roles(uci, radio)
 	return uci:get_list('gluon', 'band_' .. radio.band, 'role')
 end
 
+function M.is_radio_disabled(uci, radio)
+	return uci:get_bool('wireless', radio['.name'], 'disabled')
+end
+
 function M.is_outdoor(uci)
 	return uci:get_bool('gluon', 'wireless', 'outdoor')
 end
