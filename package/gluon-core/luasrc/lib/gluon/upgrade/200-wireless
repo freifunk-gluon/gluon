@@ -68,7 +68,7 @@ local function get_htmode(radio)
 
 	if radio.band == '5g' and wireless.is_outdoor(uci) then
 		local outdoor_htmode = uci:get('gluon', 'wireless', 'outdoor_' .. radio['.name'] .. '_htmode')
-		if outdoor_htmode ~= nil then
+		if outdoor_htmode ~= nil and wireless.supports_htmode(outdoor_htmode) then
 			return outdoor_htmode
 		end
 	end

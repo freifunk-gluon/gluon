@@ -148,6 +148,12 @@ function M.device_uses_band(uci, band)
 	return ret
 end
 
+-- iwinfo lists 80+80 MHz htmodes, which OpenWrt does not support. With such
+-- an htmode, OpenWrt sets up the radio without 802.11n and 802.11ac.
+function M.supports_htmode(htmode)
+	return htmode:match('80%+80$') == nil
+end
+
 function M.radio_roles(uci, radio)
 	return uci:get_list('gluon', 'band_' .. radio.band, 'role')
 end
