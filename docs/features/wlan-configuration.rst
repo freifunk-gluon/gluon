@@ -13,6 +13,16 @@ Configuring the node for outdoor use tunes the 5 GHz radio to a frequency and tr
 It also enables dynamic frequency selection (DFS; radar detection).
 At the same time, mesh functionality is disabled as it requires neighbouring nodes to stay on the same channel permanently.
 
+Multiple radios per band
+------------------------
+
+Some devices have more than one radio on the same band, e.g. two 5 GHz radios which
+support different channels. A radio that does not support the channel configured in
+the site.conf does not mesh.
+
+When at least one enabled radio of a band does not mesh, it serves the clients of
+this band, and the radios of the same band which mesh turn off their client network.
+
 Upgrade behaviour
 -----------------
 
