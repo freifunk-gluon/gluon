@@ -159,7 +159,7 @@ if wireless.device_uses_band(uci, '5g') and not wireless.preserve_channels(uci) 
 
 		ht:value('default', translate("(default)"))
 		for mode, available in pairs(iwinfo.nl80211.htmodelist(phy)) do
-			if available then
+			if available and wireless.supports_htmode(mode) then
 				ht:value(mode, mode)
 			end
 		end
