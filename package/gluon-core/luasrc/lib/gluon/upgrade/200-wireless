@@ -52,15 +52,6 @@ wireless.foreach_radio(uci, function(radio)
 	end
 end)
 
-local function get_channel(radio, config)
-	if (radio.band == '5g' and wireless.is_outdoor(uci)) or not wireless.supports_channel(radio, config.channel()) then
-		-- actual channel will be picked and probed from chanlist
-		return 'auto'
-	end
-
-	return config.channel()
-end
-
 local function get_htmode(radio)
 	if wireless.preserve_channels(uci) then
 		return radio.htmode
@@ -152,23 +143,30 @@ local function configure_mesh(radio, index, mesh_config)
 	})
 end
 
--- Sets the channel and returns false if the radio has no usable channel
-local function set_channels(radio, radio_name, config)
+-- Sets the channel and returns true and the htmode with the channel width
+-- adjusted to the selected channels, or false if the radio has no usable
+-- channel
+local function set_channels(radio, radio_name, config, htmode)
 	if wireless.preserve_channels(uci) then
-		return true
+		return true, htmode
 	end
 
-	local chanlist
-	if radio.band == '5g' and wireless.is_outdoor(uci) then
-		chanlist = config.outdoor_chanlist()
-		if chanlist and not wireless.supports_chanlist(radio, chanlist) then
-			return false
-		end
+	-- HT40+, HT40- and VHT80+80 are handled as HT40 and VHT80
+	local mode, width = htmode:match('^(%a+)(%d+)')
+	width = tonumber(width)
+
+	local selection = wireless.select_channel(uci, radio, config, width or 20)
+	if not selection then
+		return false
 	end
 
-	uci:set('wireless', radio_name, 'channel', get_channel(radio, config))
-	uci:set('wireless', radio_name, 'channels', chanlist)
-	return true
+	uci:set('wireless', radio_name, 'channel', selection.channel)
+	uci:set('wireless', radio_name, 'channels', selection.channels)
+
+	if width then
+		return true, mode .. selection.width
+	end
+	return true, htmode
 end
 
 wireless.foreach_radio(uci, function(radio, index, config)
@@ -184,12 +182,12 @@ wireless.foreach_radio(uci, function(radio, index, config)
 		return
 	end
 
-	if not set_channels(radio, radio_name, config) then
+	local usable, htmode = set_channels(radio, radio_name, config, get_htmode(radio))
+	if not usable then
 		uci:set('wireless', radio_name, 'disabled', true)
 		return
 	end
 
-	local htmode = get_htmode(radio)
 	local beacon_interval = config.beacon_interval()
 
 	uci:delete('wireless', radio_name, 'disabled')
