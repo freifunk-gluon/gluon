@@ -31,3 +31,19 @@ wifi24.ap.owe_ssid / wifi5.ap.owe_ssid
 
 wifi24.ap.owe_transition_mode / wifi5.ap.owe_transition_mode
     flag if the transition mode should be enabled - defaults to false
+
+Per-node configuration
+----------------------
+
+The site setting can be overridden on a node for both 2.4 GHz and 5 GHz::
+
+  uci set gluon.wireless.owe_transition_mode='1'
+  uci commit gluon
+  gluon-reconfigure && wifi reconf
+
+Set the option to ``0`` to disable transition mode. Delete it to use the site
+settings again::
+
+  uci delete gluon.wireless.owe_transition_mode
+  uci commit gluon
+  gluon-reconfigure && wifi reconf
