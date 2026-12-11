@@ -13,7 +13,7 @@ the new stable names by this order, so keep the order of 24.10. This revert
 can be dropped once upgrades from v2025.1.x are no longer supported.
 
 diff --git a/package/kernel/linux/modules/netdevices.mk b/package/kernel/linux/modules/netdevices.mk
-index 42fc497e8d24dbb7aad42e902bcd72b93b744fe4..0396520f7aebb10f2fb84813fb4cd815350cbc1c 100644
+index 7312b0eac68ba63327d6391be4257e38d7287a99..4d3d848ecc4845756b98dd39e960f032bc45ad9f 100644
 --- a/package/kernel/linux/modules/netdevices.mk
 +++ b/package/kernel/linux/modules/netdevices.mk
 @@ -1292,7 +1292,7 @@ define KernelPackage/e1000e
