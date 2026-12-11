@@ -174,10 +174,10 @@ index 0000000000000000000000000000000000000000..a302e2a4f0439400280e01ae82d06d56
 + 
 + int system_bridge_addif(struct device *bridge, struct device *dev)
 diff --git a/target/linux/generic/config-6.12 b/target/linux/generic/config-6.12
-index 0a3edba368344c0229aed227b124c1698b570b16..19bd10d79b2f310174ee4000f6c3167fd142f1a4 100644
+index 4385d9320ccb741c22691e49d554f1d952c640be..c316b6fab7aa74684c2670ca60fd1d2f8e113465 100644
 --- a/target/linux/generic/config-6.12
 +++ b/target/linux/generic/config-6.12
-@@ -748,6 +748,7 @@ CONFIG_BRIDGE=y
+@@ -749,6 +749,7 @@ CONFIG_BRIDGE=y
  # CONFIG_BRIDGE_EBT_T_NAT is not set
  # CONFIG_BRIDGE_EBT_VLAN is not set
  CONFIG_BRIDGE_IGMP_SNOOPING=y
@@ -187,10 +187,10 @@ index 0a3edba368344c0229aed227b124c1698b570b16..19bd10d79b2f310174ee4000f6c3167f
  # CONFIG_BRIDGE_NF_EBTABLES is not set
 diff --git a/target/linux/generic/hack-6.12/602-bridge-Implement-MLD-Querier-wake-up-calls-Android-b.patch b/target/linux/generic/hack-6.12/602-bridge-Implement-MLD-Querier-wake-up-calls-Android-b.patch
 new file mode 100644
-index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd2ecaf4c3
+index 0000000000000000000000000000000000000000..e87236522cb1df8a563d009d8ac355789ab65ae8
 --- /dev/null
 +++ b/target/linux/generic/hack-6.12/602-bridge-Implement-MLD-Querier-wake-up-calls-Android-b.patch
-@@ -0,0 +1,690 @@
+@@ -0,0 +1,671 @@
 +From 9734fac17903cc0c67c63361525cc99f793fd6d7 Mon Sep 17 00:00:00 2001
 +From: =?UTF-8?q?Linus=20L=C3=BCssing?= <linus.luessing@c0d3.blue>
 +Date: Mon, 29 Jun 2020 19:04:05 +0200
@@ -237,23 +237,27 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + net/ipv6/mcast_snoop.c       |   3 +-
 + 12 files changed, 386 insertions(+), 10 deletions(-)
 +
-+diff --git a/include/linux/if_bridge.h b/include/linux/if_bridge.h
-+index cff03a1dfd68..70b6f74653d0 100644
 +--- a/include/linux/if_bridge.h
 ++++ b/include/linux/if_bridge.h
-+@@ -62,6 +62,7 @@ struct br_ip_list {
-+ #define BR_PORT_MAB		BIT(22)
-+ #define BR_NEIGH_VLAN_SUPPRESS	BIT(23)
-+ #define BR_BPDU_FILTER		BIT(24)
-++#define BR_MULTICAST_WAKEUPCALL	BIT(25)
++@@ -63,6 +63,7 @@ enum bridge_flags_bit {
++ 	BR_NEIGH_VLAN_SUPPRESS_BIT,
++ 	BR_NEIGH_FORWARD_GRAT_BIT,
++ 	BR_BPDU_FILTER_BIT,
+++	BR_MULTICAST_WAKEUPCALL_BIT,
++ };
++ 
++ #define BR_HAIRPIN_MODE		BIT(BR_HAIRPIN_MODE_BIT)
++@@ -92,6 +93,7 @@ enum bridge_flags_bit {
++ #define BR_NEIGH_VLAN_SUPPRESS	BIT(BR_NEIGH_VLAN_SUPPRESS_BIT)
++ #define BR_NEIGH_FORWARD_GRAT	BIT(BR_NEIGH_FORWARD_GRAT_BIT)
++ #define BR_BPDU_FILTER		BIT(BR_BPDU_FILTER_BIT)
+++#define BR_MULTICAST_WAKEUPCALL	BIT(BR_MULTICAST_WAKEUPCALL_BIT)
 + 
 + #define BR_DEFAULT_AGEING_TIME	(300 * HZ)
 + 
-+diff --git a/include/net/addrconf.h b/include/net/addrconf.h
-+index facb7a469efa..817a33d1c055 100644
 +--- a/include/net/addrconf.h
 ++++ b/include/net/addrconf.h
-+@@ -243,6 +243,7 @@ void ipv6_mc_unmap(struct inet6_dev *idev);
++@@ -253,6 +253,7 @@ void ipv6_mc_unmap(struct inet6_dev *ide
 + void ipv6_mc_remap(struct inet6_dev *idev);
 + void ipv6_mc_init_dev(struct inet6_dev *idev);
 + void ipv6_mc_destroy_dev(struct inet6_dev *idev);
@@ -261,11 +265,9 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + int ipv6_mc_check_mld(struct sk_buff *skb);
 + void addrconf_dad_failure(struct sk_buff *skb, struct inet6_ifaddr *ifp);
 + 
-+diff --git a/include/uapi/linux/if_link.h b/include/uapi/linux/if_link.h
-+index b29417908271..88b1c8a19bb4 100644
 +--- a/include/uapi/linux/if_link.h
 ++++ b/include/uapi/linux/if_link.h
-+@@ -572,6 +572,7 @@ enum {
++@@ -1095,6 +1095,7 @@ enum {
 + 	IFLA_BRPORT_NEIGH_VLAN_SUPPRESS,
 + 	IFLA_BRPORT_BACKUP_NHID,
 + 	IFLA_BRPORT_BPDU_FILTER,
@@ -273,8 +275,6 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	__IFLA_BRPORT_MAX
 + };
 + #define IFLA_BRPORT_MAX (__IFLA_BRPORT_MAX - 1)
-+diff --git a/net/bridge/Kconfig b/net/bridge/Kconfig
-+index 3c8ded7d3e84..1a11e22c7d51 100644
 +--- a/net/bridge/Kconfig
 ++++ b/net/bridge/Kconfig
 +@@ -48,6 +48,32 @@ config BRIDGE_IGMP_SNOOPING
@@ -310,11 +310,9 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + config BRIDGE_VLAN_FILTERING
 + 	bool "VLAN filtering"
 + 	depends on BRIDGE
-+diff --git a/net/bridge/br_fdb.c b/net/bridge/br_fdb.c
-+index a6d8cd9a5807..b70426806d45 100644
 +--- a/net/bridge/br_fdb.c
 ++++ b/net/bridge/br_fdb.c
-+@@ -80,6 +80,10 @@ static void fdb_rcu_free(struct rcu_head *head)
++@@ -77,6 +77,10 @@ static void fdb_rcu_free(struct rcu_head
 + {
 + 	struct net_bridge_fdb_entry *ent
 + 		= container_of(head, struct net_bridge_fdb_entry, rcu);
@@ -325,7 +323,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	kmem_cache_free(br_fdb_cache, ent);
 + }
 + 
-+@@ -400,6 +404,12 @@ static struct net_bridge_fdb_entry *fdb_create(struct net_bridge *br,
++@@ -419,6 +423,12 @@ static struct net_bridge_fdb_entry *fdb_
 + 	fdb->key.vlan_id = vid;
 + 	fdb->flags = flags;
 + 	fdb->updated = fdb->used = jiffies;
@@ -338,11 +336,9 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	err = rhashtable_lookup_insert_fast(&br->fdb_hash_tbl, &fdb->rhnode,
 + 					    br_fdb_rht_params);
 + 	if (err) {
-+diff --git a/net/bridge/br_input.c b/net/bridge/br_input.c
-+index 4540c76d6079..d4644aab7dbf 100644
 +--- a/net/bridge/br_input.c
 ++++ b/net/bridge/br_input.c
-+@@ -204,8 +204,10 @@ int br_handle_frame_finish(struct net *net, struct sock *sk, struct sk_buff *skb
++@@ -205,8 +205,10 @@ int br_handle_frame_finish(struct net *n
 + 	if (dst) {
 + 		unsigned long now = jiffies;
 + 
@@ -352,13 +348,11 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 			return br_pass_frame_up(skb, false);
 ++		}
 + 
-+ 		if (now != dst->used)
-+ 			dst->used = now;
-+diff --git a/net/bridge/br_multicast.c b/net/bridge/br_multicast.c
-+index c38244d60ff8..df3a4d4dbb8f 100644
++ 		if (now != READ_ONCE(dst->used))
++ 			WRITE_ONCE(dst->used, now);
 +--- a/net/bridge/br_multicast.c
 ++++ b/net/bridge/br_multicast.c
-+@@ -1076,15 +1076,16 @@ static struct sk_buff *br_ip6_multicast_alloc_query(struct net_bridge_mcast *brm
++@@ -1107,15 +1107,16 @@ static struct sk_buff *br_ip6_multicast_
 + 						    const struct in6_addr *group,
 + 						    bool with_srcs, bool over_llqt,
 + 						    u8 sflag, u8 *igmp_type,
@@ -377,7 +371,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	__sum16 *csum = NULL;
 + 	struct ipv6hdr *ip6h;
 + 	struct mld_msg *mldq;
-+@@ -1166,9 +1167,13 @@ static struct sk_buff *br_ip6_multicast_alloc_query(struct net_bridge_mcast *brm
++@@ -1197,9 +1198,13 @@ static struct sk_buff *br_ip6_multicast_
 + 
 + 	/* ICMPv6 */
 + 	skb_set_transport_header(skb, skb->len);
@@ -394,7 +388,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	*igmp_type = ICMPV6_MGM_QUERY;
 + 	switch (brmctx->multicast_mld_version) {
 + 	case 1:
-+@@ -1176,7 +1181,7 @@ static struct sk_buff *br_ip6_multicast_alloc_query(struct net_bridge_mcast *brm
++@@ -1207,7 +1212,7 @@ static struct sk_buff *br_ip6_multicast_
 + 		mldq->mld_type = ICMPV6_MGM_QUERY;
 + 		mldq->mld_code = 0;
 + 		mldq->mld_cksum = 0;
@@ -403,7 +397,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 		mldq->mld_reserved = 0;
 + 		mldq->mld_mca = *group;
 + 		csum = &mldq->mld_cksum;
-+@@ -1267,7 +1272,7 @@ static struct sk_buff *br_multicast_alloc_query(struct net_bridge_mcast *brmctx,
++@@ -1298,7 +1303,7 @@ static struct sk_buff *br_multicast_allo
 + 						    &ip6_dst, &group->dst.ip6,
 + 						    with_srcs, over_lmqt,
 + 						    sflag, igmp_type,
@@ -412,7 +406,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	}
 + #endif
 + 	}
-+@@ -1777,6 +1782,169 @@ static void br_multicast_select_own_querier(struct net_bridge_mcast *brmctx,
++@@ -1810,6 +1815,169 @@ static void br_multicast_select_own_quer
 + #endif
 + }
 + 
@@ -582,7 +576,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + static void __br_multicast_send_query(struct net_bridge_mcast *brmctx,
 + 				      struct net_bridge_mcast_port *pmctx,
 + 				      struct net_bridge_port_group *pg,
-+@@ -1809,6 +1977,13 @@ static void __br_multicast_send_query(struct net_bridge_mcast *brmctx,
++@@ -1842,6 +2010,13 @@ again_under_lmqt:
 + 			dev_net(pmctx->port->dev), NULL, skb, NULL, skb->dev,
 + 			br_dev_queue_push_xmit);
 + 
@@ -596,7 +590,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 		if (over_lmqt && with_srcs && sflag) {
 + 			over_lmqt = false;
 + 			goto again_under_lmqt;
-+@@ -3976,6 +4151,99 @@ int br_multicast_rcv(struct net_bridge_mcast **brmctx,
++@@ -4074,6 +4249,99 @@ int br_multicast_rcv(struct net_bridge_m
 + 	return ret;
 + }
 + 
@@ -696,7 +690,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + static void br_multicast_query_expired(struct net_bridge_mcast *brmctx,
 + 				       struct bridge_mcast_own_query *query,
 + 				       struct bridge_mcast_querier *querier)
-+@@ -4504,6 +4772,15 @@ int br_multicast_set_vlan_router(struct net_bridge_vlan *v, u8 mcast_router)
++@@ -4626,6 +4894,15 @@ int br_multicast_set_vlan_router(struct
 + 	return err;
 + }
 + 
@@ -712,21 +706,19 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + static void br_multicast_start_querier(struct net_bridge_mcast *brmctx,
 + 				       struct bridge_mcast_own_query *query)
 + {
-+diff --git a/net/bridge/br_netlink.c b/net/bridge/br_netlink.c
-+index a760d5a5ad12..8fdabad8e10a 100644
 +--- a/net/bridge/br_netlink.c
 ++++ b/net/bridge/br_netlink.c
-+@@ -206,6 +206,9 @@ static inline size_t br_port_info_size(void)
-+ 		+ nla_total_size(sizeof(u8))	/* IFLA_BRPORT_MULTICAST_ROUTER */
++@@ -207,6 +207,9 @@ static inline size_t br_port_info_size(v
 + 		+ nla_total_size(sizeof(u32))	/* IFLA_BRPORT_MCAST_N_GROUPS */
 + 		+ nla_total_size(sizeof(u32))	/* IFLA_BRPORT_MCAST_MAX_GROUPS */
-++#endif
++ #endif
 ++#ifdef CONFIG_BRIDGE_IGMP_SNOOPING_WAKEUPCALLS
 ++		+ nla_total_size(sizeof(u8))	/* IFLA_BRPORT_MCAST_WAKEUPCALL */
-+ #endif
+++#endif
 + 		+ nla_total_size(sizeof(u16))	/* IFLA_BRPORT_GROUP_FWD_MASK */
 + 		+ nla_total_size(sizeof(u8))	/* IFLA_BRPORT_MRP_RING_OPEN */
-+@@ -313,6 +316,11 @@ static int br_port_fill_attrs(struct sk_buff *skb,
++ 		+ nla_total_size(sizeof(u8))	/* IFLA_BRPORT_MRP_IN_OPEN */
++@@ -313,6 +316,11 @@ static int br_port_fill_attrs(struct sk_
 + 			br_multicast_ngroups_get_max(&p->multicast_ctx)))
 + 		return -EMSGSIZE;
 + #endif
@@ -738,7 +730,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 
 + 	/* we might be called only with br->lock */
 + 	rcu_read_lock();
-+@@ -890,6 +898,7 @@ static const struct nla_policy br_port_policy[IFLA_BRPORT_MAX + 1] = {
++@@ -890,6 +898,7 @@ static const struct nla_policy br_port_p
 + 	[IFLA_BRPORT_PROXYARP_WIFI] = { .type = NLA_U8 },
 + 	[IFLA_BRPORT_MULTICAST_ROUTER] = { .type = NLA_U8 },
 + 	[IFLA_BRPORT_MCAST_TO_UCAST] = { .type = NLA_U8 },
@@ -746,7 +738,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	[IFLA_BRPORT_MCAST_FLOOD] = { .type = NLA_U8 },
 + 	[IFLA_BRPORT_BCAST_FLOOD] = { .type = NLA_U8 },
 + 	[IFLA_BRPORT_VLAN_TUNNEL] = { .type = NLA_U8 },
-+@@ -1051,6 +1060,16 @@ static int br_setport(struct net_bridge_port *p, struct nlattr *tb[],
++@@ -1051,6 +1060,16 @@ static int br_setport(struct net_bridge_
 + 	}
 + #endif
 + 
@@ -763,11 +755,9 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 	if (tb[IFLA_BRPORT_GROUP_FWD_MASK]) {
 + 		u16 fwd_mask = nla_get_u16(tb[IFLA_BRPORT_GROUP_FWD_MASK]);
 + 
-+diff --git a/net/bridge/br_private.h b/net/bridge/br_private.h
-+index 72d80fd943a8..b237c39edd35 100644
 +--- a/net/bridge/br_private.h
 ++++ b/net/bridge/br_private.h
-+@@ -294,6 +294,10 @@ struct net_bridge_fdb_entry {
++@@ -302,6 +302,10 @@ struct net_bridge_fdb_entry {
 + 	unsigned long			used;
 + 
 + 	struct rcu_head			rcu;
@@ -778,7 +768,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + };
 + 
 + struct net_bridge_fdb_flush_desc {
-+@@ -417,6 +421,7 @@ struct net_bridge_port {
++@@ -425,6 +429,7 @@ struct net_bridge_port {
 + 	u32				multicast_eht_hosts_limit;
 + 	u32				multicast_eht_hosts_cnt;
 + 	struct hlist_head		mglist;
@@ -786,7 +776,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + #endif
 + 
 + #ifdef CONFIG_SYSFS
-+@@ -1504,6 +1509,21 @@ br_multicast_ctx_options_equal(const struct net_bridge_mcast *brmctx1,
++@@ -1531,6 +1536,21 @@ br_multicast_ctx_options_equal(const str
 + }
 + #endif
 + 
@@ -808,11 +798,9 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + /* br_vlan.c */
 + #ifdef CONFIG_BRIDGE_VLAN_FILTERING
 + bool br_allowed_ingress(const struct net_bridge *br,
-+diff --git a/net/bridge/br_sysfs_if.c b/net/bridge/br_sysfs_if.c
-+index aee7c5902206..15ee27e1aa72 100644
 +--- a/net/bridge/br_sysfs_if.c
 ++++ b/net/bridge/br_sysfs_if.c
-+@@ -260,6 +260,21 @@ BRPORT_ATTR_FLAG(multicast_fast_leave, BR_MULTICAST_FAST_LEAVE);
++@@ -260,6 +260,21 @@ BRPORT_ATTR_FLAG(multicast_fast_leave, B
 + BRPORT_ATTR_FLAG(multicast_to_unicast, BR_MULTICAST_TO_UNICAST);
 + #endif
 + 
@@ -834,21 +822,19 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + static const struct brport_attribute *brport_attrs[] = {
 + 	&brport_attr_path_cost,
 + 	&brport_attr_priority,
-+@@ -285,6 +300,9 @@ static const struct brport_attribute *brport_attrs[] = {
-+ 	&brport_attr_multicast_router,
++@@ -286,6 +301,9 @@ static const struct brport_attribute *br
 + 	&brport_attr_multicast_fast_leave,
 + 	&brport_attr_multicast_to_unicast,
-++#endif
++ #endif
 ++#ifdef CONFIG_BRIDGE_IGMP_SNOOPING_WAKEUPCALLS
 ++	&brport_attr_multicast_wakeupcall,
-+ #endif
+++#endif
 + 	&brport_attr_proxyarp,
 + 	&brport_attr_proxyarp_wifi,
-+diff --git a/net/core/rtnetlink.c b/net/core/rtnetlink.c
-+index 71797d44af4c..abe17f8c4939 100644
++ 	&brport_attr_multicast_flood,
 +--- a/net/core/rtnetlink.c
 ++++ b/net/core/rtnetlink.c
-+@@ -61,7 +61,7 @@
++@@ -62,7 +62,7 @@
 + #include "dev.h"
 + 
 + #define RTNL_MAX_TYPE		50
@@ -857,11 +843,9 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 
 + struct rtnl_link {
 + 	rtnl_doit_func		doit;
-+diff --git a/net/ipv6/mcast_snoop.c b/net/ipv6/mcast_snoop.c
-+index 04d5fcdfa6e0..9a5061edbaf3 100644
 +--- a/net/ipv6/mcast_snoop.c
 ++++ b/net/ipv6/mcast_snoop.c
-+@@ -131,7 +131,7 @@ static inline __sum16 ipv6_mc_validate_checksum(struct sk_buff *skb)
++@@ -132,7 +132,7 @@ static inline __sum16 ipv6_mc_validate_c
 + 	return skb_checksum_validate(skb, IPPROTO_ICMPV6, ip6_compute_pseudo);
 + }
 + 
@@ -870,7 +854,7 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + {
 + 	unsigned int len = skb_transport_offset(skb) + sizeof(struct icmp6hdr);
 + 	unsigned int transport_len = ipv6_transport_len(skb);
-+@@ -150,6 +150,7 @@ static int ipv6_mc_check_icmpv6(struct sk_buff *skb)
++@@ -151,6 +151,7 @@ static int ipv6_mc_check_icmpv6(struct s
 + 
 + 	return 0;
 + }
@@ -878,6 +862,3 @@ index 0000000000000000000000000000000000000000..5a54131fab24f9cfaa9c51d51b3163bd
 + 
 + /**
 +  * ipv6_mc_check_mld - checks whether this is a sane MLD packet
-+-- 
-+2.45.2
-+

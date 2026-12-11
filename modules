@@ -2,14 +2,14 @@ GLUON_FEEDS='gluon packages routing'
 
 OPENWRT_REPO=https://github.com/openwrt/openwrt.git
 OPENWRT_BRANCH=openwrt-25.12
-OPENWRT_COMMIT=c8a7c4c065f8f649e8821b490c97fc3c9ae26fab
+OPENWRT_COMMIT=d80caea873a6fefb82cfa2839b8dc69f14a1a945
 
 PACKAGES_GLUON_REPO=https://github.com/freifunk-gluon/packages.git
 PACKAGES_GLUON_COMMIT=554255897b17939f49442e2c769596d9217f34b6
 
 PACKAGES_PACKAGES_REPO=https://github.com/openwrt/packages.git
 PACKAGES_PACKAGES_BRANCH=openwrt-25.12
-PACKAGES_PACKAGES_COMMIT=53c6ace878eb6694e4f541525e8a72acc7c5efbf
+PACKAGES_PACKAGES_COMMIT=9e2f5d8e57f12a79ca90cd40d38452047fcb4e40
 
 PACKAGES_ROUTING_REPO=https://github.com/openwrt/routing.git
 PACKAGES_ROUTING_BRANCH=openwrt-25.12
