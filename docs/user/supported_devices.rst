@@ -479,6 +479,13 @@ qualcommax-ipq50xx
 
   - MX5500
 
+qualcommax-ipq60xx
+------------------
+
+* Netgear
+
+  - WAX610
+
 qualcommax-ipq807x
 ------------------
 

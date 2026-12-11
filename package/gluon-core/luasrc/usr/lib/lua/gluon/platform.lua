@@ -76,6 +76,11 @@ function M.is_outdoor_device()
 	}) then
 		return true
 
+	elseif M.match('qualcommax', 'ipq60xx', {
+		'netgear,wax610y',
+	}) then
+		return true
+
 	elseif M.match('ramips', 'mt7621', {
 		'cudy,ap1300-outdoor-v1',
 		'wavlink,ws-wn572hp3-4g',
