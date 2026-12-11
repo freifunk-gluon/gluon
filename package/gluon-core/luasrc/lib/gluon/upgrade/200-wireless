@@ -152,18 +152,23 @@ local function configure_mesh(radio, index, mesh_config)
 	})
 end
 
+-- Sets the channel and returns false if the radio has no usable channel
 local function set_channels(radio, radio_name, config)
 	if wireless.preserve_channels(uci) then
-		return
+		return true
 	end
-	local channel = get_channel(radio, config)
-	uci:set('wireless', radio_name, 'channel', channel)
 
 	local chanlist
 	if radio.band == '5g' and wireless.is_outdoor(uci) then
 		chanlist = config.outdoor_chanlist()
+		if chanlist and not wireless.supports_chanlist(radio, chanlist) then
+			return false
+		end
 	end
+
+	uci:set('wireless', radio_name, 'channel', get_channel(radio, config))
 	uci:set('wireless', radio_name, 'channels', chanlist)
+	return true
 end
 
 wireless.foreach_radio(uci, function(radio, index, config)
@@ -179,12 +184,15 @@ wireless.foreach_radio(uci, function(radio, index, config)
 		return
 	end
 
+	if not set_channels(radio, radio_name, config) then
+		uci:set('wireless', radio_name, 'disabled', true)
+		return
+	end
+
 	local htmode = get_htmode(radio)
 	local beacon_interval = config.beacon_interval()
 
 	uci:delete('wireless', radio_name, 'disabled')
-
-	set_channels(radio, radio_name, config)
 
 	uci:set('wireless', radio_name, 'htmode', htmode)
 	uci:set('wireless', radio_name, 'country', site.regdom())
