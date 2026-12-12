@@ -109,7 +109,11 @@ wireless.foreach_radio(uci, function(radio, index, config)
 		else
 			configure_ap(radio, index, radio_name, config.ap.ssid())
 			configure_owe(radio, index, radio_name, config.ap.owe_ssid())
-			if config.ap.owe_transition_mode(false) then
+			local transition_mode = uci:get_bool('gluon', 'wireless', 'owe_transition_mode')
+			if transition_mode == nil then
+				transition_mode = config.ap.owe_transition_mode(false)
+			end
+			if transition_mode then
 				configure_owe_transition_mode(radio_name)
 			end
 		end

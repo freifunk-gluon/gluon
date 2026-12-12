@@ -170,6 +170,9 @@ lint-editorconfig: FORCE
 lint-lua: FORCE
 	@scripts/lint-lua.sh
 
+test-owe-transition: FORCE
+	@lua5.1 tests/owe-transition.lua
+
 lint-sh: FORCE
 	@scripts/lint-sh.sh
 

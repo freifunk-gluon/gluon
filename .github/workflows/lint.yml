@@ -13,11 +13,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install Dependencies
-        run: sudo apt-get -y update && sudo apt-get -y install lua-check
+        run: sudo apt-get -y update && sudo apt-get -y install lua-check lua5.1
       - name: Install example site
         run: ln -s ./docs/site-example ./site
       - name: Lint Lua code
         run: make lint-lua
+      - name: Test OWE transition configuration
+        run: make test-owe-transition
 
   sh:
     name: Shell
