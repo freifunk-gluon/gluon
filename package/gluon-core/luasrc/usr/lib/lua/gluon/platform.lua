@@ -40,6 +40,7 @@ function M.is_outdoor_device()
 		'tplink,cpe710-v2',
 		'tplink,eap225-outdoor-v1',
 		'tplink,eap225-outdoor-v3',
+		'tplink,f52-outdoor-v1',
 		'tplink,wbs210-v1',
 		'tplink,wbs210-v2',
 		'tplink,wbs510-v1',
