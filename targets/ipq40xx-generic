@@ -213,6 +213,11 @@ device('plasma-cloud-pa2200', 'plasmacloud_pa2200', {
 })
 
 
+-- TP-Link
+
+device('tp-link-deco-m5-v3', 'tplink_deco-m5-v3')
+
+
 -- ZTE
 
 device('zte-mf289f', 'zte_mf289f', {
