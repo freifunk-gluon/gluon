@@ -285,6 +285,10 @@ ipq40xx-generic
   - PA1200
   - PA2200
 
+* TP-Link
+
+  - Deco M5 (v3)
+
 * Zyxel
 
   - NBG6617
