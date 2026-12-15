@@ -12,7 +12,8 @@ local uci = require('simple-uci').cursor()
 local sysconfig = require 'gluon.sysconfig'
 
 local primary_mac = sysconfig.primary_mac
-local duid = '0003' .. primary_mac:gsub(':', ''):lower()
+-- DUID-LL (type 3, RFC 8415 section 11.4): 2 byte type + 2 byte hardware type (1 = Ethernet) + MAC
+local duid = '00030001' .. primary_mac:gsub(':', ''):lower()
 
 uci:set('network', 'globals', 'dhcp_default_duid', duid)
 uci:save('network')
