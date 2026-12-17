@@ -42,8 +42,31 @@ Site changes
   working after an upgrade.
 
 
+DHCP client identifier changes
+------------------------------
+
+.. _#3891: https://github.com/freifunk-gluon/gluon/issues/3891
+
+Nodes now identify themselves differently to upstream DHCP servers on WAN (`#3891`_):
+
+- **DHCPv4:** Gluon v2025.1.x sent no client identifier, so servers saw the MAC address of
+  ``br-wan``. OpenWrt 25.12 sends an RFC 4361 client identifier derived from the DUID.
+- **DHCPv6:** The per-interface DUID-LL has been replaced by one global DUID-LL
+  (``00030001`` + primary MAC address), which usually differs from the previous WAN DUID.
+
+Static DHCPv4 leases matching the MAC address and DHCPv6 reservations bound to the old DUID will
+no longer match.
+
+
 Added hardware support
 ----------------------
+
+ath79-generic
+~~~~~~~~~~~~~
+
+- TP-Link
+
+  - Festa F52-Outdoor v1
 
 ipq40xx-generic
 ~~~~~~~~~~~~~~~
@@ -56,6 +79,10 @@ ipq40xx-generic
 
   - Orbi RBR20 / RBS20
   - Orbi RBR40 / RBS40
+
+- TP-Link
+
+  - Deco M5 v3
 
 ipq806x-generic
 ~~~~~~~~~~~~~~~
@@ -79,6 +106,15 @@ This is a new target.
 - Linksys
 
   - MX5500
+
+qualcommax-ipq60xx
+~~~~~~~~~~~~~~~~~~
+
+This is a new target.
+
+- Netgear
+
+  - WAX610
 
 qualcommax-ipq807x
 ~~~~~~~~~~~~~~~~~~
@@ -130,6 +166,7 @@ Features
 .. _#3791: https://github.com/freifunk-gluon/gluon/pull/3791
 .. _#3832: https://github.com/freifunk-gluon/gluon/pull/3832
 .. _#3852: https://github.com/freifunk-gluon/gluon/pull/3852
+.. _#3872: https://github.com/freifunk-gluon/gluon/pull/3872
 .. _f10732fb: https://github.com/openwrt/openwrt/commit/f10732fb5632091452c5b091d3bbd3102d1148da
 
 - Add basic support for 6 GHz Wi-Fi, including client bridge configuration and radio statistics
@@ -140,6 +177,8 @@ Features
   reset button (`#3852`_)
 - Give network interfaces on x86 persistent names based on PCI address (``enpXsY``) or MAC address
   (``enxXXXXXX``) (`#3832`_)
+- Use CAKE (SQM) for the WireGuard mesh VPN bandwidth limit when ``gluon-mesh-vpn-sqm`` is
+  installed (`#3872`_)
 - Extend the status-page to allow navigation elements for community-specific subpages (`#3701`_)
 - Allow Meshtastic multicast traffic to pass the mesh multicast filter (`#3777`_, `#3791`_)
 - mac80211 now estimates the available throughput of wireless links which use rate control
@@ -156,6 +195,7 @@ Bugfixes and other changes
 .. _#3814: https://github.com/freifunk-gluon/gluon/pull/3814
 .. _#3826: https://github.com/freifunk-gluon/gluon/pull/3826
 .. _#3862: https://github.com/freifunk-gluon/gluon/pull/3862
+.. _#3875: https://github.com/freifunk-gluon/gluon/pull/3875
 
 - Fix autoupdater HTTPS downloads when TLS support is installed (`#3813`_)
 - Adjust kernel parameters for devices with 64 MB RAM to improve performance and stability
@@ -163,6 +203,8 @@ Bugfixes and other changes
 - Use the smaller dnsmasq variant on constrained targets (`#3799`_)
 - Fix WAN DNS servers getting lost after ``network restart`` in ``gluon-wan-dnsmasq`` (`#3862`_)
 - Recreate ``/etc/config/gluon`` during ``gluon-reconfigure`` if it is missing (`#3814`_)
+- Fix ``hop_penalty`` being ignored on wired mesh interfaces (`#3875`_)
+- Scale the ingress policer burst of ``simple-tc`` with the configured rate
 - Set a deterministic MAC-derived global DHCPv4/DHCPv6 client DUID across reconfigures (`#3717`_)
 
 
@@ -172,10 +214,16 @@ Known issues
 .. _#94: https://github.com/freifunk-gluon/gluon/issues/94
 .. _#496: https://github.com/freifunk-gluon/gluon/issues/496
 .. _#1728: https://github.com/freifunk-gluon/gluon/issues/1728
+.. _#3871: https://github.com/freifunk-gluon/gluon/issues/3871
 
 - BATMAN_V: Throughput values are not correctly acquired for different interface types (`#1728`_)
 
   This affects virtual interface types like bridges and VXLAN.
+
+- D-Link Aquila Pro AI M60 and M30 double and triple packs get identical MAC addresses (`#3871`_)
+
+  The multi-pack variants are not recognized when reading the MAC addresses from the AMIT
+  P-Section. Using several such units in the same network leads to conflicts.
 
 - Default TX power on many Ubiquiti devices is too high, correct offsets are unknown (`#94`_)
 
