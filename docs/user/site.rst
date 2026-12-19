@@ -179,6 +179,11 @@ wifi5 \: optional
 
   .. _weather radars: https://homepage.univie.ac.at/albert.rafetseder/RADARs/help.html
 
+  A wide channel is only used if ``outdoor_chanlist`` contains all of the 20 MHz
+  channels it covers. For example, ``'100-112'`` allows channel 100 at 80 MHz, but
+  ``'100'`` only allows it at 20 MHz. See :ref:`wlan-channel-selection` for how a
+  channel is chosen from the list.
+
   ::
 
     wifi5 = {
