@@ -5,12 +5,12 @@ PKG_NAME:=gluon-firewall-filter-multicast
 include ../gluon.mk
 
 define Package/gluon-firewall-filter-multicast
-  TITLE:=Ebtables filters for multicast packets
+  TITLE:=nftables filters for multicast packets
   DEPENDS:=+gluon-core +gluon-firewall-multicast gluon-mesh-batman-adv
 endef
 
 define Package/gluon-firewall-filter-multicast/description
-	Gluon community wifi mesh firmware framework: Ebtables filters for multicast packets
+	Gluon community wifi mesh firmware framework: nftables filters for multicast packets
 
 	These filters drop non-essential multicast traffic before it enters the mesh.
 

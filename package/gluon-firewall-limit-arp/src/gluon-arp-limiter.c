@@ -33,7 +33,7 @@ char *addr_inet_ntoa(void *addr)
 	return inet_ntoa(*((struct in_addr *)addr));
 }
 
-static void ebt_ip_call(char *mod, struct in_addr ip)
+static void nft_ip_call(char *mod, struct in_addr ip)
 {
 	char str[196];
 	int ret;
@@ -53,10 +53,10 @@ static void ip_node_destructor(struct addr_list *node)
 {
 	struct in_addr *ip = (struct in_addr *)node->addr;
 
-	ebt_ip_call("delete", *ip);
+	nft_ip_call("delete", *ip);
 }
 
-static void ebt_mac_call(char *mod, struct mac_addr *mac)
+static void nft_mac_call(char *mod, struct mac_addr *mac)
 {
 	char str[128];
 	int ret;
@@ -76,7 +76,7 @@ static void mac_node_destructor(struct addr_list *node)
 {
 	struct mac_addr *mac = (struct mac_addr *)node->addr;
 
-	ebt_mac_call("delete", mac);
+	nft_mac_call("delete", mac);
 }
 
 static int dat_parse_line(const char *line, struct in_addr *ip)
@@ -106,7 +106,7 @@ static int dat_parse_line(const char *line, struct in_addr *ip)
 	return 0;
 }
 
-static void ebt_add_ip(struct in_addr ip)
+static void nft_add_ip(struct in_addr ip)
 {
 	int ret = addr_store_add(&ip, &ip_store);
 
@@ -114,10 +114,10 @@ static void ebt_add_ip(struct in_addr ip)
 	if (ret)
 		return;
 
-	ebt_ip_call("add", ip);
+	nft_ip_call("add", ip);
 }
 
-static void ebt_add_mac(struct mac_addr *mac)
+static void nft_add_mac(struct mac_addr *mac)
 {
 	int ret = addr_store_add(mac, &mac_store);
 
@@ -125,10 +125,10 @@ static void ebt_add_mac(struct mac_addr *mac)
 	if (ret)
 		return;
 
-	ebt_mac_call("add", mac);
+	nft_mac_call("add", mac);
 }
 
-static void ebt_dat_update(void)
+static void nft_dat_update(void)
 {
 	FILE *fp;
 	char line[256];
@@ -157,7 +157,7 @@ static void ebt_dat_update(void)
 			break;
 		}
 
-		ebt_add_ip(ip);
+		nft_add_ip(ip);
 	}
 
 	pclose(fp);
@@ -190,7 +190,7 @@ static int tl_parse_line(char *line, struct mac_addr *mac)
 	return 0;
 }
 
-static void ebt_tl_update(void)
+static void nft_tl_update(void)
 {
 	FILE *fp;
 	char line[256];
@@ -222,13 +222,13 @@ static void ebt_tl_update(void)
 		if (mac_is_multicast(&mac))
 			continue;
 
-		ebt_add_mac(&mac);
+		nft_add_mac(&mac);
 	}
 
 	pclose(fp);
 }
 
-static void ebt_dat_flush(void)
+static void nft_dat_flush(void)
 {
 	int ret = system(NFT " flush set bridge gluon datips");
 
@@ -236,7 +236,7 @@ static void ebt_dat_flush(void)
 		fprintf(stderr, "Error flushing datips set\n");
 }
 
-static void ebt_tl_flush(void)
+static void nft_tl_flush(void)
 {
 	int ret = system(NFT " flush set bridge gluon limitmac");
 
@@ -246,8 +246,8 @@ static void ebt_tl_flush(void)
 
 int main(int argc, char *argv[])
 {
-	ebt_dat_flush();
-	ebt_tl_flush();
+	nft_dat_flush();
+	nft_tl_flush();
 
 	/* necessary alignment for hashword() */
 	BUILD_BUG_ON(sizeof(struct in_addr) % sizeof(uint32_t) != 0);
@@ -259,10 +259,10 @@ int main(int argc, char *argv[])
 			addr_mac_ntoa, &mac_store);
 
 	while (1) {
-		ebt_dat_update();
+		nft_dat_update();
 		addr_store_cleanup(&ip_store);
 
-		ebt_tl_update();
+		nft_tl_update();
 		addr_store_cleanup(&mac_store);
 
 		sleep(30);

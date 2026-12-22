@@ -5,7 +5,7 @@ PKG_NAME:=gluon-firewall-source-filter
 include ../gluon.mk
 
 define Package/gluon-firewall-source-filter
-  TITLE:=Ebtables rules to filter unreasonable L2 traffic.
+  TITLE:=nftables rules to filter unreasonable L2 traffic.
   DEPENDS:=+gluon-core +gluon-firewall gluon-mesh-batman-adv
 endef
 
