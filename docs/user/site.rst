@@ -787,6 +787,11 @@ packages(package_table)
 
     packages {'iwinfo'}
 
+  Gluon recreates the firewall configuration on every upgrade, so firewall
+  sections that OpenWrt packages add from their ``/etc/uci-defaults`` scripts
+  do not survive (see :ref:`faq-gluon-preserve`). Packages that need such
+  sections must be accompanied by an upgrade script creating them.
+
 broken(broken_state)
   Overrides the broken state specified by Gluon. Can be used to mark a device as broken or
   remove the pre-defined broken state.
