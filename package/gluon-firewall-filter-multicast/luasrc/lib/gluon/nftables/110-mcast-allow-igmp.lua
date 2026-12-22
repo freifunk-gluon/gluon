@@ -1,1 +1,1 @@
-bridge_rule('MULTICAST_OUT', 'ip protocol igmp return')
+bridge_rule('multicast_out', 'ip protocol igmp return')

@@ -34,11 +34,16 @@ local tables = {
 	post = {},
 }
 
--- nft chain names are case-sensitive, but callers keep the uppercase
--- ebtables names while jump targets in rules are lowercase, so chain
--- names are normalized to lowercase
+-- Chain names are used verbatim in jump statements of rules, so only
+-- accept them in the form nft lists them
+local function check_name(name)
+	if type(name) ~= 'string' or not name:match('^[a-z][a-z0-9_]*$') then
+		error('invalid bridge chain name (lowercase only): ' .. tostring(name))
+	end
+end
+
 local function bridge_chain(name)
-	name = name:lower()
+	check_name(name)
 	if chains[name] ~= nil then
 		error('bridge chain already exists: ' .. name)
 	end
@@ -49,7 +54,7 @@ local function bridge_chain(name)
 end
 
 local function bridge_rule(chain, content)
-	chain = chain:lower()
+	check_name(chain)
 	if chains[chain] == nil then
 		error('no bridge chain: ' .. chain)
 	end

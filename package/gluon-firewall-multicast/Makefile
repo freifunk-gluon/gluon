@@ -12,7 +12,7 @@ endef
 define Package/gluon-firewall-multicast/description
 	Gluon community wifi mesh firmware framework: multicast filter chains
 
-	Provides the MULTICAST_IN/MULTICAST_OUT filter chains that
+	Provides the multicast_in/multicast_out filter chains that
 	restrict multicast traffic between the mesh and the client
 	network, and drops IGMP/MLD queries and (optionally) reports.
 endef

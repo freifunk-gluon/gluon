@@ -1,1 +1,1 @@
-bridge_chain('LOCAL_FORWARD')
+bridge_chain('local_forward')
