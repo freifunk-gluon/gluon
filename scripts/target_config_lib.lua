@@ -84,16 +84,16 @@ for _, feed in ipairs(feeds) do
 	end
 end
 
-local function feature_packages(features)
-	return feature_lib.get_packages(feature_files, features)
-end
-
 -- Renamed features, and their default gluon-<feature> packages, so that
 -- sites still using the old names in features or packages keep working
 local feature_renames = feature_lib.get_renames(feature_files)
 local package_renames = {}
 for old, new in pairs(feature_renames) do
 	package_renames['gluon-' .. old] = 'gluon-' .. new
+end
+
+local function feature_packages(features)
+	return feature_lib.get_packages(feature_files, features, feature_renames)
 end
 
 -- Warn only once per name, not for every device

@@ -57,7 +57,13 @@ function M.get_renames(files)
 	return renames
 end
 
-function M.get_packages(files, features)
+-- Warn only once per name, not for every device
+local warned_renames = {}
+
+-- renames (from get_renames()) also applies to _() checks in feature
+-- definition files, so feeds still using an old name keep working
+function M.get_packages(files, features, renames)
+	renames = renames or {}
 	local enabled_features = to_keys(features)
 	local handled_features = {}
 	local packages = {}
@@ -71,6 +77,18 @@ function M.get_packages(files, features)
 	end
 
 	function funcs._(feature)
+		local new = renames[feature]
+		if new then
+			if not warned_renames[feature] then
+				io.stderr:write(string.format(
+					"WARNING: a feature definition file checks the renamed feature '%s'. "
+					.. "Please change it to '%s'.\n",
+					feature, new))
+				warned_renames[feature] = true
+			end
+			feature = new
+		end
+
 		return enabled_features[feature] ~= nil
 	end
 

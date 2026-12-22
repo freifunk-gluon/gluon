@@ -191,8 +191,10 @@ Feature definitions use Lua syntax. Two basic functions are defined:
 
   * A site that still sets *old* (or *-old*) is treated as if it had set
     *new* (or *-new*), and a warning is printed. The same applies to the
-    default package *gluon-$old* in the site's package list. This lets a
-    rename land without breaking every existing site config at once.
+    default package *gluon-$old* in the site's package list, and to
+    *_'old'* checks in feature definition files of package feeds. This
+    lets a rename land without breaking every existing site config or
+    feed at once.
 
 Example::
 
