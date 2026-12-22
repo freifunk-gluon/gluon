@@ -154,9 +154,11 @@ local function write_lines(lines, close)
 	end
 end
 
--- firewall4 only flushes its own table on reload, so the bridge table
--- has to be reset here to stay idempotent (the leading declaration
--- makes the delete work even when the table does not exist yet)
+-- The bridge table is loaded by /etc/init.d/gluon-firewall, not by
+-- firewall4: fw4 reloads on interface hotplug events, which would wipe
+-- the state the arp limiter and radv-filterd keep in it. Reset the table
+-- first so loading stays idempotent (the leading declaration makes the
+-- delete work even when the table does not exist yet).
 write_lines({
 	'table bridge gluon',
 	'delete table bridge gluon',
@@ -171,9 +173,5 @@ end
 write_lines(bridge.table.post, true)
 
 out:close()
-
-include('bridge', {
-	position = 'ruleset-prepend',
-})
 
 uci:save('firewall')
