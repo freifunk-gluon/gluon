@@ -1,0 +1,109 @@
+#!/usr/bin/lua
+
+-- Prints the bridge-family table described by the rule fragments in
+-- /lib/gluon/nftables; /etc/init.d/gluon-firewall loads it.
+--
+-- The base chains mirror the ebtables chains previously used by Gluon:
+-- prerouting runs at dstnat priority (like the ebtables nat table), so
+-- rules there see packets before any other bridge processing; input,
+-- forward and output run at filter priority.
+
+local firewall = require 'gluon.firewall'
+
+local chains = {
+	input = {
+		'chain input {',
+		'type filter hook input priority filter; policy accept;',
+	},
+	forward = {
+		'chain forward {',
+		'type filter hook forward priority filter; policy accept;',
+	},
+	output = {
+		'chain output {',
+		'type filter hook output priority filter; policy accept;',
+	},
+	prerouting = {
+		'chain prerouting {',
+		'type filter hook prerouting priority dstnat; policy accept;',
+	},
+}
+
+local tables = {
+	pre = {},
+	post = {},
+}
+
+-- nft chain names are case-sensitive, but callers keep the uppercase
+-- ebtables names while jump targets in rules are lowercase, so chain
+-- names are normalized to lowercase
+local function bridge_chain(name)
+	name = name:lower()
+	if chains[name] ~= nil then
+		error('bridge chain already exists: ' .. name)
+	end
+
+	chains[name] = {
+		'chain ' .. name .. ' {',
+	}
+end
+
+local function bridge_rule(chain, content)
+	chain = chain:lower()
+	if chains[chain] == nil then
+		error('no bridge chain: ' .. chain)
+	end
+
+	table.insert(chains[chain], content)
+end
+
+local function bridge_table(position, content)
+	if tables[position] == nil then
+		error('no bridge table position: ' .. position)
+	end
+
+	table.insert(tables[position], content)
+end
+
+firewall.load_fragments({
+	bridge_chain = bridge_chain,
+	bridge_rule = bridge_rule,
+	bridge_table = bridge_table,
+	bridge_include_rule = function(chain, name)
+		bridge_rule(chain, firewall.read_nft(name))
+	end,
+	bridge_include_table = function(position, name)
+		bridge_table(position, firewall.read_nft(name))
+	end,
+})
+
+local function write_lines(lines, close)
+	for _, line in ipairs(lines) do
+		io.write(line, '\n')
+	end
+
+	if close then
+		io.write('}\n')
+	end
+end
+
+-- Reset the table first so loading stays idempotent (the leading
+-- declaration makes the delete work even when the table does not exist)
+write_lines({
+	'table bridge gluon',
+	'delete table bridge gluon',
+	'table bridge gluon {',
+})
+write_lines(tables.pre)
+
+local names = {}
+for name in pairs(chains) do
+	table.insert(names, name)
+end
+table.sort(names)
+
+for _, name in ipairs(names) do
+	write_lines(chains[name], true)
+end
+
+write_lines(tables.post, true)
