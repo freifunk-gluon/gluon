@@ -2,6 +2,8 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=gluon-dnsmasq
 
+PKG_CONFIG_DEPENDS := CONFIG_GLUON_DNSMASQ_VARIANT_TINY
+
 include ../gluon.mk
 
 define Package/gluon-dnsmasq
@@ -33,7 +35,7 @@ define Package/gluon-dnsmasq/install
 	$(Gluon/Build/Install)
 
 	$(INSTALL_DIR) $(1)/lib/gluon
-  ifneq ($(CONFIG_GLUON_DNSMASQ_VARIANT_TINY),y)
+  ifeq ($(CONFIG_GLUON_DNSMASQ_VARIANT_TINY),y)
 	echo 'tiny' > $(1)/lib/gluon/gluon-dnsmasq-variant
   else
 	echo 'default' > $(1)/lib/gluon/gluon-dnsmasq-variant
