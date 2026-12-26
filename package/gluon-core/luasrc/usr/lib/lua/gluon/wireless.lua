@@ -49,6 +49,23 @@ function M.supports_channel(radio, channel)
 	return false
 end
 
+-- Returns true if the radio supports at least one channel of a chanlist in
+-- the hostapd format, e.g. '100-116 132-140'
+function M.supports_chanlist(radio, chanlist)
+	local freqlist = iwinfo.nl80211.freqlist(M.find_phy(radio))
+	for group in chanlist:gmatch('%S+') do
+		local first, last = group:match('^(%d+)-(%d+)$')
+		first = tonumber(first or group)
+		last = tonumber(last or group)
+		for _, chan in ipairs(freqlist) do
+			if chan.channel >= first and chan.channel <= last then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local radio_mac_offsets = {
 	client = 0,
 	mesh = 1,
