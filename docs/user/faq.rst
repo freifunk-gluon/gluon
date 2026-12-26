@@ -48,7 +48,7 @@ after calling gluon-reconfigure.
 
 How can I retain options upon updates anyway?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-For settings in the sections *network*, *system* and *wireless*, the option *gluon_preserve* can be set to true
+For settings in the sections *network*, *system*, *wireless* and *firewall*, the option *gluon_preserve* can be set to true
 in order to preserve the sections. However, this is still at a high risk and may result in broken setups.
 
 There are two conditions that must hold:
@@ -60,3 +60,13 @@ There are two conditions that must hold:
   section conflicts with a preexisting one.
 
 Furthermore, this merely ensures the existence, not the functionality of a UCI setting after the update.
+
+For example, a firewall rule accepting TCP port 2222 from the WAN can be created and preserved like this::
+
+  uci set firewall.wan_ssh_2222=rule
+  uci set firewall.wan_ssh_2222.src='wan'
+  uci set firewall.wan_ssh_2222.proto='tcp'
+  uci set firewall.wan_ssh_2222.dest_port='2222'
+  uci set firewall.wan_ssh_2222.target='ACCEPT'
+  uci set firewall.wan_ssh_2222.gluon_preserve='1'
+  uci commit firewall

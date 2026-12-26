@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# The bridge table was (re)loaded with empty limitmac and datips sets;
+# a running gluon-arp-limiter would not notice and has to start over
+if /etc/init.d/gluon-arp-limiter running; then
+	/etc/init.d/gluon-arp-limiter restart
+fi
+exit 0

@@ -2,6 +2,12 @@ Release Notes
 =============
 
 .. toctree::
+  :caption: Gluon 2027.1
+  :maxdepth: 2
+
+  v2027.1
+
+.. toctree::
   :caption: Gluon 2026.1
   :maxdepth: 2
 
