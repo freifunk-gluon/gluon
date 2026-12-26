@@ -176,6 +176,7 @@ end
 
 function f:write()
 	uci:commit('gluon')
+	uci:commit('wireless')
 	os.execute('exec gluon-reconfigure >/dev/null')
 end
 
