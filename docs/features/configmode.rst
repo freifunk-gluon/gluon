@@ -69,6 +69,7 @@ upgrade.
 
 This feature is supported on the following devices:
 
+* Sophos AP15
 * ZyXEL NWA55AXE
 
 
