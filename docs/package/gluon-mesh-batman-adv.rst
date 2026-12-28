@@ -20,6 +20,23 @@ B.A.T.M.A.N. Advanced project homepage:
 
 * https://www.open-mesh.org/projects/batman-adv/wiki/Wiki
 
+Packages
+^^^^^^^^
+
+Support for batman-adv is split into two packages:
+
+* *gluon-mesh-batman-adv-common* sets up the batman-adv mesh itself (``bat0``,
+  client bridge, next-node address, respondd data, status checks). It is not
+  selected on its own.
+* *gluon-mesh-batman-adv-15* (feature *mesh-batman-adv-15*) adds the role of
+  a node in the usual Gluon topology: a host on the client network that
+  announces the site prefix on ``local-node`` via :doc:`gluon-radvd`, without
+  a default route, and keeps router advertisements off the mesh.
+
+Other packages depend on the virtual package *gluon-mesh-batman-adv*. A mesh
+package for a different topology can build on *gluon-mesh-batman-adv-common*
+and provide that name instead of *gluon-mesh-batman-adv-15*.
+
 B.A.T.M.A.N. Routing Algorithms
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
