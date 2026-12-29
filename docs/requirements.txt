@@ -1,2 +1,9 @@
 Sphinx==9.2.0
 sphinx-rtd-theme==3.1.0
+# Pinned to a commit on a fork, branch test-runner on
+# mkg20001/gluon-qemu-testlab, until it is merged upstream. It adds the
+# test runner CLI and fixes the five-octet mesh NIC MACs of
+# gluon-qemu-testlab main (4336544c), with which QEMU refuses to start
+# nodes with mesh links. Move back to freifunk-gluon/gluon-qemu-testlab
+# once both are merged.
+gluon-qemu-testlab @ git+https://github.com/mkg20001/gluon-qemu-testlab@486b58646c913987cf66882b5323d1ab5ce9c33b

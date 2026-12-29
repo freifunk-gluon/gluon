@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import sys
-from pynet import *
+from gluon_qemu_testlab.pynet import *
 
 a = Node()
 
