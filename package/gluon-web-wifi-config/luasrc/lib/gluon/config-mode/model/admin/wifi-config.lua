@@ -151,6 +151,11 @@ if wireless.device_uses_band(uci, '5g') and not wireless.preserve_channels(uci) 
 			return
 		end
 
+		-- The radio is disabled in outdoor mode
+		if not wireless.has_outdoor_channel(config) then
+			return
+		end
+
 		local phy = wireless.find_phy(config)
 
 		local ht = r:option(ListValue, 'outdoor_' .. radio .. '_htmode', translate('HT Mode') .. ' (' .. radio .. ')')
