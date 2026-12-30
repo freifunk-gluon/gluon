@@ -39,14 +39,34 @@ local function get_wlan_mac_from_driver(radio, vif)
 	return addresses[vif+1]
 end
 
-function M.supports_channel(radio, channel)
+-- Returns the UCI band name of a frequency in MHz
+local function get_band(mhz)
+	if mhz >= 2400 and mhz < 2500 then
+		return '2g'
+	elseif mhz >= 4900 and mhz < 5925 then
+		return '5g'
+	elseif mhz >= 5925 and mhz <= 7125 then
+		return '6g'
+	end
+end
+
+-- Returns the channel numbers the radio supports in its configured band
+--
+-- The freqlist contains the channels of all bands of the phy, and channel
+-- numbers are only unique within a band
+function M.supported_channels(radio)
 	local phy = M.find_phy(radio)
+	local channels = {}
 	for _, chan in ipairs(iwinfo.nl80211.freqlist(phy)) do
-		if channel == chan.channel then
-			return true
+		if get_band(chan.mhz) == radio.band then
+			table.insert(channels, chan.channel)
 		end
 	end
-	return false
+	return channels
+end
+
+function M.supports_channel(radio, channel)
+	return util.contains(M.supported_channels(radio), channel) ~= false
 end
 
 local radio_mac_offsets = {
