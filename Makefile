@@ -173,6 +173,14 @@ lint-lua: FORCE
 lint-sh: FORCE
 	@scripts/lint-sh.sh
 
+test-lua: FORCE
+	@status=0
+	for test in tests/*.lua; do
+		echo "Running $$test"
+		lua5.1 "$$test" || status=1
+	done
+	exit $$status
+
 
 LUA := openwrt/staging_dir/hostpkg/bin/lua
 
