@@ -1,0 +1,28 @@
+#!/bin/sh /etc/rc.common
+
+# Generates and loads the bridge-family table described by the rule
+# fragments in /lib/gluon/nftables. It is kept out of firewall4 so that
+# fw4 reloads (triggered by interface hotplug events) leave it and the
+# state gluon-arp-limiter and gluon-radv-filterd keep in it alone.
+
+START=19
+STOP=91
+
+BRIDGE_NFT=/var/run/gluon-firewall/bridge.nft
+
+start() {
+	mkdir -p "${BRIDGE_NFT%/*}"
+	/lib/gluon/firewall/bridge > "$BRIDGE_NFT" || return 1
+	nft -f "$BRIDGE_NFT" || return 1
+
+	# Loading the table emptied the sets and chains daemons maintain in
+	# it; let them repopulate those
+	for hook in /lib/gluon/firewall/start.d/*; do
+		[ -x "$hook" ] && "$hook"
+	done
+	return 0
+}
+
+stop() {
+	nft delete table bridge gluon 2>/dev/null || true
+}

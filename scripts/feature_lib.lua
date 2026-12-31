@@ -16,7 +16,54 @@ local function collect_keys(t)
 	return ret
 end
 
-function M.get_packages(files, features)
+local function eval_files(files, funcs)
+	for _, file in ipairs(files) do
+		local f, err = loadfile(file)
+		if not f then
+			error('Failed to parse feature definition: ' .. err)
+		end
+		setfenv(f, funcs)
+		f()
+	end
+end
+
+local function check_deprecated(old, new)
+	assert(
+		type(old) == 'string' and type(new) == 'string',
+		'Incorrect use of deprecated(): pass the old and the new feature name')
+end
+
+-- Returns the feature renames declared with deprecated(old, new) as a
+-- table mapping old to new names. They are applied to the site's feature
+-- list before negations are resolved, so 'old' and '-new' cancel out.
+function M.get_renames(files)
+	local renames = {}
+	local funcs = {}
+
+	function funcs._()
+		return false
+	end
+
+	function funcs.feature() end
+	function funcs.when() end
+
+	function funcs.deprecated(old, new)
+		check_deprecated(old, new)
+		renames[old] = new
+	end
+
+	eval_files(files, funcs)
+
+	return renames
+end
+
+-- Warn only once per name, not for every device
+local warned_renames = {}
+
+-- renames (from get_renames()) also applies to _() checks in feature
+-- definition files, so feeds still using an old name keep working
+function M.get_packages(files, features, renames)
+	renames = renames or {}
 	local enabled_features = to_keys(features)
 	local handled_features = {}
 	local packages = {}
@@ -30,6 +77,18 @@ function M.get_packages(files, features)
 	end
 
 	function funcs._(feature)
+		local new = renames[feature]
+		if new then
+			if not warned_renames[feature] then
+				io.stderr:write(string.format(
+					"WARNING: a feature definition file checks the renamed feature '%s'. "
+					.. "Please change it to '%s'.\n",
+					feature, new))
+				warned_renames[feature] = true
+			end
+			feature = new
+		end
+
 		return enabled_features[feature] ~= nil
 	end
 
@@ -55,15 +114,10 @@ function M.get_packages(files, features)
 		end
 	end
 
-	-- Evaluate the feature definition files
-	for _, file in ipairs(files) do
-		local f, err = loadfile(file)
-		if not f then
-			error('Failed to parse feature definition: ' .. err)
-		end
-		setfenv(f, funcs)
-		f()
-	end
+	-- Renames are applied by the caller (see get_renames())
+	funcs.deprecated = check_deprecated
+
+	eval_files(files, funcs)
 
 	-- Handle default packages
 	for _, feature in ipairs(features) do

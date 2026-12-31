@@ -1,0 +1,65 @@
+Gluon 2027.1 (unreleased)
+=========================
+
+Firewall migrated to nftables and firewall4
+-------------------------------------------
+
+Gluon's ebtables and iptables rules have been replaced by nftables. The
+layer-3 firewall is now managed by OpenWrt's *firewall4*, the layer-2
+filters of the mesh are loaded into a separate ``bridge gluon`` table by
+``/etc/init.d/gluon-firewall``.
+
+Site changes
+~~~~~~~~~~~~
+
+The firewall packages and their feature flags have been renamed:
+
+========================================== ==========================================
+Old name                                   New name
+========================================== ==========================================
+``ebtables``                               ``firewall``
+``ebtables-filter-multicast``              ``firewall-filter-multicast``
+``ebtables-filter-ra-dhcp``                ``firewall-filter-ra-dhcp``
+``ebtables-limit-arp``                     ``firewall-limit-arp``
+``ebtables-source-filter``                 ``firewall-source-filter``
+``iptables-clamp-mss-to-pmtu``             ``firewall-clamp-mss-to-pmtu``
+========================================== ==========================================
+
+The old names keep working in ``features``, as ``gluon-…`` package names in
+``packages``, and in the feature definition files of package feeds, but print
+a warning during the build and will be removed in a future release. Please
+update ``image-customization.lua`` and your feeds.
+
+The firewall configuration is regenerated on upgrades
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Like the *network* and *system* configuration, ``/etc/config/firewall`` is now
+recreated from scratch by every ``gluon-reconfigure``, which runs on every
+upgrade. Previously Gluon edited the existing file.
+
+As a consequence, any firewall setting that is not created by Gluon is lost on
+the next upgrade:
+
+- Rules added by hand or with ``uci``.
+- Rules, includes or zones that additional OpenWrt packages add from their
+  ``/etc/uci-defaults`` scripts on first boot (for example *miniupnpd*), as
+  Gluon's own configuration runs after them. Sites including such packages
+  need an upgrade script in a site feed package that creates the sections
+  instead (see :doc:`../dev/upgrade`).
+
+Settings that have to survive an upgrade can be kept by giving the section a
+name and setting the option *gluon_preserve* on it (see
+:ref:`faq-gluon-preserve`), e.g. to allow incoming HTTP from the WAN::
+
+  uci set firewall.wan_http=rule
+  uci set firewall.wan_http.name='Allow-HTTP-WAN'
+  uci set firewall.wan_http.src='wan'
+  uci set firewall.wan_http.proto='tcp'
+  uci set firewall.wan_http.dest_port='80'
+  uci set firewall.wan_http.target='ACCEPT'
+  uci set firewall.wan_http.gluon_preserve='1'
+  uci commit firewall
+
+The section name must not be one Gluon itself uses, or the preserved section
+is dropped in favour of Gluon's. ``uci show firewall`` lists the names in use.
+Unnamed sections (``uci add firewall rule``) cannot be preserved.

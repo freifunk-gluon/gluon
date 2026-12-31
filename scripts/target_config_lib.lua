@@ -76,16 +76,48 @@ local function file_exists(file)
 	return true
 end
 
-local function feature_packages(features)
-	local files = {'package/features'}
-	for _, feed in ipairs(feeds) do
-		local path = string.format('packages/%s/features', feed)
-		if file_exists(path) then
-			table.insert(files, path)
-		end
+local feature_files = {'package/features'}
+for _, feed in ipairs(feeds) do
+	local path = string.format('packages/%s/features', feed)
+	if file_exists(path) then
+		table.insert(feature_files, path)
 	end
+end
 
-	return feature_lib.get_packages(files, features)
+-- Renamed features, and their default gluon-<feature> packages, so that
+-- sites still using the old names in features or packages keep working
+local feature_renames = feature_lib.get_renames(feature_files)
+local package_renames = {}
+for old, new in pairs(feature_renames) do
+	package_renames['gluon-' .. old] = 'gluon-' .. new
+end
+
+local function feature_packages(features)
+	return feature_lib.get_packages(feature_files, features, feature_renames)
+end
+
+-- Warn only once per name, not for every device
+local rename_warned = {}
+
+local function apply_renames(list, renames, kind)
+	local ret = {}
+	for _, item in ipairs(list) do
+		local neg = string.sub(item, 1, 1) == '-' and '-' or ''
+		local old = strip_neg(item)
+		local new = renames[old]
+		if new then
+			if not rename_warned[old] then
+				io.stderr:write(string.format(
+					"WARNING: the %s '%s' has been renamed to '%s'. The old name "
+					.. "still works, but will stop working in a future release.\n",
+					kind, old, new))
+				rename_warned[old] = true
+			end
+			item = neg .. new
+		end
+		table.insert(ret, item)
+	end
+	return ret
 end
 
 -- Packages whose functionality has been merged into Gluon itself
@@ -118,14 +150,14 @@ local function site_specific_packages(dev_info)
 	site_selections = image_customization_lib.get_selections(dev_info)
 
 	-- First read enabled features from site
-	site_features = site_selections['features']
+	site_features = apply_renames(site_selections['features'], feature_renames, 'feature')
 	site_features = compact_list(site_features, false)
 
 	-- Create List from packages inherited from features
 	feature_inherited_pkgs = feature_packages(site_features)
 
 	-- Read list of packages from site
-	site_packages = site_selections['packages']
+	site_packages = apply_renames(site_selections['packages'], package_renames, 'package')
 
 	-- Concat feature-packages with site-packages
 	local pkgs = concat_list(feature_inherited_pkgs, site_packages)
@@ -140,7 +172,7 @@ local enabled_packages = {}
 local function config_package(pkg, v)
 	-- HACK: Handle virtual default packages
 	local subst = {
-		nftables = 'nftables-nojson'
+		nftables = 'nftables-json'
 	}
 	if subst[pkg] then
 		pkg = subst[pkg]

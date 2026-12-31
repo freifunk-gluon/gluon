@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# The bridge table was (re)loaded with a radv_filter chain that accepts every RA;
+# a running gluon-radv-filterd would not notice and has to start over
+if /etc/init.d/gluon-radv-filterd running; then
+	/etc/init.d/gluon-radv-filterd restart
+fi
+exit 0
