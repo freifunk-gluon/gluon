@@ -44,7 +44,7 @@ end
 wireless.foreach_radio(uci, function(radio, index)
 	local roles = wireless.radio_roles(uci, radio)
 
-	if util.contains(roles, 'private') then
+	if util.contains(roles, 'private') and not wireless.is_radio_disabled(uci, radio) then
 		configure_private_wifi(radio, index)
 	end
 end)
